@@ -33,8 +33,10 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
-          cache-dependency-path: 03-app-dotnet/packages.lock.json
+          # No NuGet cache: the app has no package references, so
+          # ~/.nuget/packages is never created and the cache save would fail.
+          # Re-enable (cache: true + cache-dependency-path)
+          # once packages are added.
 
       - name: Restore dependencies
         run: dotnet restore --locked-mode
