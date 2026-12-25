@@ -11,14 +11,14 @@ on:
 
 jobs:
   call-workflow-A:
-    uses: HoussemDellai/github-actions-course/.github/workflows/080-reusable-workflow-called.yml@dev
+    uses: labsazure400/github-actions-course/.github/workflows/080-reusable-workflow-called.yml@dev
     with:
       username: Ahaaha
     secrets:
       token: ${{ secrets.TOKEN }}
 
   call-workflow-B:
-    uses: HoussemDellai/github-actions-course/.github/workflows/080-reusable-workflow-called.yml@dev
+    uses: labsazure400/github-actions-course/.github/workflows/080-reusable-workflow-called.yml@dev
     with:
       username: Hello World
     secrets:
