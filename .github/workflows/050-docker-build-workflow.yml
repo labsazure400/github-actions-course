@@ -1,24 +1,53 @@
+---
 name: 050-docker-build-workflow
 
-on:
+on:  # yamllint disable-line rule:truthy
   push:
-    branches: none # [ main ]
+    branches: none  # [ main ]
   pull_request:
-    branches: none # [ main ]
+    branches: none  # [ main ]
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: my-app-dotnet
+
 jobs:
-
   build-container:
-
     runs-on: ubuntu-latest
 
     steps:
-    
-    - uses: actions/checkout@v3
-    
-    - name: Build the Docker image
-      working-directory: 03-app-dotnet
-      run: docker build . --file Dockerfile --tag my-app-dotnet:$(date +%s)
+      - uses: actions/checkout@v7
+
+      - name: Setup Docker buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Build only (no push); the image is loaded into the local Docker
+      # engine so it can be tested in the next step.
+      - name: Build the Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: 03-app-dotnet
+          file: 03-app-dotnet/Dockerfile
+          push: false
+          load: true
+          tags: ${{ env.IMAGE_NAME }}:${{ github.run_number }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Since .NET 8 the aspnet images listen on port 8080 (not 80)
+      - name: Smoke test the container
+        run: |
+          docker run -d --name app -p 8080:8080 \
+            "$IMAGE_NAME:${{ github.run_number }}"
+          for i in $(seq 1 20); do
+            if curl -fs -o /dev/null http://localhost:8080/; then
+              echo "App is up"; exit 0
+            fi
+            sleep 1
+          done
+          echo "App did not respond"; docker logs app; exit 1
